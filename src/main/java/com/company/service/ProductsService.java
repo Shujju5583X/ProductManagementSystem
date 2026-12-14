@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.company.entity.Products;
+import com.company.entity.Users;
 import com.company.repository.ProductsRepository;
 
 @Service
@@ -24,6 +25,10 @@ public class ProductsService {
 
 	public Products getProductsById(int id) {
 		return repo.findById(id).orElse(null);
+	}
+
+	public List<Products> getProductsByUser(Users user) {
+		return repo.findByUser(user);
 	}
 
 	public void deleteProducts(int id) {

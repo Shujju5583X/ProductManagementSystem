@@ -17,6 +17,16 @@ A RESTful backend built with **Spring Boot** for managing products across three 
 - 🧱 **DTO-based API responses** — passwords and internal relations are never exposed
 - 🗄️ **MySQL persistence** via Spring Data JPA / Hibernate
 
+### Recent Updates
+
+- Added dedicated authentication endpoints: `POST /api/auth/register` and `POST /api/auth/login`
+- Introduced request/response DTOs with Bean Validation instead of exposing entities directly
+- Added registration and account-update email notifications via Gmail SMTP
+- Enforced role-based URL rules for admin and vendor endpoints
+- Added vendor ownership checks so vendors can only modify their own products
+- Added vendor product listing and admin product overview endpoints
+- Externalized database and mail credentials into environment variables / a gitignored local file
+
 ---
 
 ## Tech Stack
@@ -88,7 +98,8 @@ ProductManagementSystem/
 │   │   │       ├── MailService.java
 │   │   │       └── MyUserDetailsService.java
 │   │   └── resources/
-│   │       └── application.properties
+│   │       ├── application.properties
+│   │       └── application-local.properties   # local secrets (gitignored)
 │   └── test/
 │       └── java/com/company/ProductManagementSystemApplicationTests.java
 ├── pom.xml
@@ -123,24 +134,27 @@ Hibernate will create/update the tables automatically (`ddl-auto=update`).
 
 ### 3. Configure the application
 
-Edit `src/main/resources/application.properties`:
+`src/main/resources/application.properties` reads credentials from environment variables and optionally imports a local override file:
 
 ```properties
 spring.application.name=ProductManagementSystem
 server.port=7671
 
-spring.datasource.url=jdbc:mysql://localhost:3306/login_db
+# Optional local overrides (gitignored)
+spring.config.import=optional:classpath:application-local.properties
+
+spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/login_db}
 spring.datasource.username=${DB_USERNAME:root}
-spring.datasource.password=${DB_PASSWORD}
+spring.datasource.password=${DB_PASSWORD:}
 
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
 
-spring.mail.host=smtp.gmail.com
-spring.mail.port=587
-spring.mail.username=${MAIL_USERNAME}
-spring.mail.password=${MAIL_PASSWORD}
+spring.mail.host=${MAIL_HOST:smtp.gmail.com}
+spring.mail.port=${MAIL_PORT:587}
+spring.mail.username=${MAIL_USERNAME:}
+spring.mail.password=${MAIL_PASSWORD:}
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
 spring.mail.properties.mail.smtp.starttls.required=true
@@ -148,7 +162,7 @@ spring.mail.properties.mail.smtp.ssl.trust=smtp.gmail.com
 spring.mail.properties.mail.smtp.ssl.protocols=TLSv1.2
 ```
 
-Provide the values through environment variables instead of hard-coding them:
+**Option 1 — environment variables**
 
 ```bash
 export DB_USERNAME=root
@@ -157,7 +171,17 @@ export MAIL_USERNAME=your_email@gmail.com
 export MAIL_PASSWORD=your_gmail_app_password
 ```
 
-> **Note:** For Gmail, `MAIL_PASSWORD` must be a **Google App Password**, not your regular account password (enable 2-Step Verification first).
+**Option 2 — local override file (recommended for development)**
+
+Create `src/main/resources/application-local.properties` (already ignored by Git):
+
+```properties
+spring.datasource.password=your_database_password
+spring.mail.username=your_email@gmail.com
+spring.mail.password=your_gmail_app_password
+```
+
+> **Note:** For Gmail, the password must be a **Google App Password**, not your regular account password (enable 2-Step Verification first).
 
 ### 4. Run the application
 
@@ -405,7 +429,7 @@ Invalid requests return `400 Bad Request` with details.
 - a user registers (customer self-registration or admin-created vendor), and
 - a vendor account is updated.
 
-Configure Gmail SMTP through the `spring.mail.*` properties shown above. If email delivery is not needed during development, remove the `spring.mail.*` block — note that registration will then fail when it tries to send mail, so you may also want to disable the call in `UsersService`.
+Configure SMTP through the `spring.mail.*` properties shown above. Emails are sent synchronously during registration and vendor updates, so those requests fail if the mail server rejects the credentials. For local development, use a valid Gmail App Password or point `spring.mail.*` at a test SMTP server such as MailHog.
 
 ---
 
@@ -424,7 +448,7 @@ The test suite currently contains a Spring context-load test. Since the applicat
 - Passwords are hashed with **BCrypt** before being stored; plain-text passwords are never persisted or returned.
 - Response DTOs intentionally omit passwords and internal entity relationships.
 - CSRF protection is disabled because the API is stateless and does not use cookies.
-- **Never commit real database or email credentials.** Use environment variables (as shown above) or a secrets manager, and rotate any credentials that have been exposed.
+- **Never commit real database or email credentials.** The committed config uses environment variables; keep local secrets in `application-local.properties` (gitignored) or a secrets manager, and rotate any credentials that have been exposed.
 - Serve the API over HTTPS in production; HTTP Basic sends credentials with every request.
 - For production use, consider token-based authentication (e.g., JWT), rate limiting, and a narrowly scoped database user.
 

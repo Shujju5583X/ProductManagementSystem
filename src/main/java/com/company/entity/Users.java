@@ -16,22 +16,23 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Users {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int user_id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private int user_id;
 
-    private String username;
-    private String password;
-    private String role;
+	private String username;
+	private String password;
+	private String email;
+	private String role;
 
-    @OneToMany(mappedBy = "user")
-    @JsonIgnore
-    private List<Products> products;
+	@OneToMany(mappedBy = "user")
+	@JsonIgnore
+	private List<Products> products;
 
-    public Users(String username, String password, String role) {
-        this.username = username;
-        this.password = password;
-        this.role = role;
-    }
+	public Users(String username, String password, String email, String role) {
+		this.username = username;
+		this.password = password;
+		this.email = email;
+		this.role = role;
+	}
 }
-

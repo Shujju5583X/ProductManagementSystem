@@ -14,11 +14,16 @@ public class UsersService {
 	@Autowired
 	UsersRepository repo;
 
+	@Autowired
+	MailService serv;
+
 	private BCryptPasswordEncoder pwdEncoder = new BCryptPasswordEncoder();
 
 	public Users addUsers(Users us) {
 		us.setPassword(pwdEncoder.encode(us.getPassword()));
-		return repo.save(us);
+		repo.save(us);
+		serv.mailsend(us.getEmail(), us.getUsername(), us.getRole());
+		return us;
 	}
 
 	public List<Users> getUsers() {
@@ -28,7 +33,7 @@ public class UsersService {
 	public Users getUsersById(int id) {
 		return repo.findById(id).orElse(null);
 	}
-	
+
 	public Users getUsersByName(String username) {
 		return repo.findByUsername(username);
 	}
@@ -37,12 +42,14 @@ public class UsersService {
 		repo.deleteById(id);
 	}
 
-	public Users updateUser(int id,Users updateUser) {
+	public Users updateUser(int id, Users updateUser) {
 		Users us = repo.findById(id).orElse(null);
 		us.setUsername(updateUser.getUsername());
 		us.setPassword(pwdEncoder.encode(updateUser.getPassword()));
-		us.setRole(updateUser.getRole());
-		return repo.save(us);
+		us.setEmail(updateUser.getEmail());
+		repo.save(us);
+		serv.updatemailsend(us.getEmail(), us.getUsername(), us.getRole());
+		return us;
 	}
 
 }

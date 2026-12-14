@@ -3,7 +3,10 @@ package com.company.config;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -24,9 +27,12 @@ public class SecurityConfig {
 		return http.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.httpBasic(Customizer.withDefaults())
-				.authorizeHttpRequests(request -> request.requestMatchers("/api/**").permitAll()
-						.requestMatchers("/admin/**").hasRole("ADMIN")
-						.requestMatchers("/vendor/**").hasAnyRole("ADMIN", "VENDOR")
+				.authorizeHttpRequests(request -> request
+						.requestMatchers("/error").permitAll()
+						.requestMatchers("/api/auth/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
+						.requestMatchers("/api/admin/**").hasRole("ADMIN")
+						.requestMatchers("/api/vendor/**").hasRole("VENDOR")
 						.anyRequest().authenticated())
 				.build();
 	}
@@ -37,4 +43,10 @@ public class SecurityConfig {
 		dao.setPasswordEncoder(new BCryptPasswordEncoder());
 		return dao;
 	}
+
+	@Bean
+	public AuthenticationManager authenticationManager(AuthenticationProvider provider) {
+		return new ProviderManager(provider);
+	}
 }
+
